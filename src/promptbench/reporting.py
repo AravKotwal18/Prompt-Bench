@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,7 @@ def _format_confusion_matrix_md(result: EvaluationResult) -> list[str]:
 
 def _build_markdown_report(
     comparison: BenchmarkComparison,
+    reports_dir: Path,
     chart_paths: Mapping[str, Path] | None = None,
 ) -> str:
     meta = comparison.metadata
@@ -90,9 +92,14 @@ def _build_markdown_report(
 
     if chart_paths:
         lines.append("## Figures")
+        resolved_reports_dir = reports_dir.resolve()
         for key, path in chart_paths.items():
-            lines.append(f"- **{key}:** `{path.as_posix()}`")
-        lines.append("")
+            rel_path = os.path.relpath(path.resolve(), start=resolved_reports_dir).replace(
+                "\\", "/"
+            )
+            lines.append(f"### {key}")
+            lines.append(f"![{key}]({rel_path})")
+            lines.append("")
 
     lines.extend(
         [
@@ -222,7 +229,10 @@ def export_benchmark_reports(
     target_dir.mkdir(parents=True, exist_ok=True)
 
     md_path = target_dir / "benchmark_report.md"
-    md_path.write_text(_build_markdown_report(comparison, chart_paths=chart_paths), encoding="utf-8")
+    md_path.write_text(
+        _build_markdown_report(comparison, reports_dir=target_dir, chart_paths=chart_paths),
+        encoding="utf-8",
+    )
 
     cases_csv = _export_case_predictions_csv(comparison, target_dir / "case_predictions.csv")
     summary_csv = _export_strategy_comparison_csv(

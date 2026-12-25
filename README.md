@@ -13,6 +13,7 @@ A modular Python LLM benchmarking harness that evaluates open-source LLMs throug
 - [x] **Milestone P3:** JSON response parsing and strict schema validation (`src/promptbench/response_parser.py`, `tests/test_response_parser.py`).
 - [x] **Milestone P4:** Batch evaluation engine, leakage prevention, and classification metrics (`src/promptbench/evaluator.py`, `tests/test_evaluator.py`).
 - [x] **Milestone P5:** Benchmark comparison, configurable cost estimation, Matplotlib charts, and Markdown/CSV reporting (`benchmark.py`, `cost.py`, `visualization.py`, `reporting.py`).
+- [x] **Milestone P6:** Stratified dataset splitting, `pyproject.toml` package discovery, relative report chart links, CLI entry point (`src/promptbench/cli.py`), and end-to-end integration tests.
 
 ## Prompting Strategies
 - **Zero-shot prompting** sends only the task description, label definitions (`legitimate`, `phishing`, `refund_request`), JSON output contract, and the input message — with no labeled examples.
@@ -61,13 +62,12 @@ result = parse_classification_response(raw)
 
 ```python
 from promptbench.config import load_groq_config
-from promptbench.dataset import load_dataset
+from promptbench.dataset import load_dataset, split_reference_and_eval
 from promptbench.evaluator import evaluate_dataset
 from promptbench.groq_client import GroqClient
 
 df = load_dataset("data/sample_cases.csv")
-ref_df = df.iloc[:15]
-eval_df = df.iloc[15:]
+ref_df, eval_df = split_reference_and_eval(df, reference_per_class=5)
 
 client = GroqClient(load_groq_config())
 result = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference_df=ref_df)
@@ -87,14 +87,14 @@ result = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference
 ```python
 from promptbench.benchmark import compare_evaluations
 from promptbench.config import load_groq_config
-from promptbench.dataset import load_dataset
+from promptbench.dataset import load_dataset, split_reference_and_eval
 from promptbench.evaluator import evaluate_dataset
 from promptbench.groq_client import GroqClient
 from promptbench.reporting import export_benchmark_reports
 from promptbench.visualization import generate_benchmark_charts
 
 df = load_dataset("data/sample_cases.csv")
-ref_df, eval_df = df.iloc[:15], df.iloc[15:]
+ref_df, eval_df = split_reference_and_eval(df, reference_per_class=5)
 client = GroqClient(load_groq_config())
 
 zs = evaluate_dataset(eval_df, client=client, strategy="zero_shot")
@@ -103,6 +103,14 @@ fs = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference_df=
 comparison = compare_evaluations(zs, fs, dataset_name="sample_cases", reference_dataset_size=len(ref_df))
 charts = generate_benchmark_charts(comparison, output_dir="reports/figures")
 reports = export_benchmark_reports(comparison, reports_dir="reports", chart_paths=charts)
+```
+
+## Running the CLI Benchmark
+After installing the package in editable mode (`pip install -e .`), run the full benchmark from the command line:
+
+```powershell
+python -m promptbench.cli --help
+python -m promptbench.cli --dataset data/sample_cases.csv --reference-per-class 5 --n-examples 3 --output-dir reports
 ```
 
 > **Limitations:** Evaluation uses synthetic data, and API cost figures are reference estimates in USD per 1M tokens — not exact Groq billing invoices.
@@ -116,6 +124,7 @@ PromptBench/
 │   └── promptbench/
 │       ├── __init__.py
 │       ├── benchmark.py
+│       ├── cli.py
 │       ├── config.py
 │       ├── cost.py
 │       ├── dataset.py
@@ -127,9 +136,11 @@ PromptBench/
 │       └── visualization.py
 ├── tests/
 │   ├── test_benchmark.py
+│   ├── test_cli.py
 │   ├── test_config.py
 │   ├── test_cost.py
 │   ├── test_dataset.py
+│   ├── test_e2e_pipeline.py
 │   ├── test_evaluator.py
 │   ├── test_groq_client.py
 │   ├── test_prompts.py
@@ -149,6 +160,7 @@ PromptBench/
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install --no-build-isolation --no-deps -e .
 Copy-Item .env.example .env
 ```
 

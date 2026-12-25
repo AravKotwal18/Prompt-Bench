@@ -7,6 +7,7 @@ from pathlib import Path
 
 from promptbench.benchmark import compare_evaluations
 from promptbench.reporting import export_benchmark_reports
+from promptbench.visualization import generate_benchmark_charts
 from tests.test_benchmark import _make_eval_result
 
 
@@ -24,7 +25,9 @@ def test_export_benchmark_reports_writes_markdown_and_csvs_without_secrets(
         timestamp_utc="2026-12-25T22:50:00Z",
     )
 
-    outputs = export_benchmark_reports(comp, reports_dir=tmp_path / "reports")
+    reports_dir = tmp_path / "reports"
+    charts = generate_benchmark_charts(comp, output_dir=reports_dir / "figures")
+    outputs = export_benchmark_reports(comp, reports_dir=reports_dir, chart_paths=charts)
     md_text = outputs["benchmark_report"].read_text(encoding="utf-8")
 
     assert "# PromptBench Benchmark Report" in md_text
@@ -34,6 +37,10 @@ def test_export_benchmark_reports_writes_markdown_and_csvs_without_secrets(
     assert "Few-Shot" in md_text
     assert "Confusion Matrix" in md_text
     assert "Estimated API Cost" in md_text
+    assert "![strategy_comparison](figures/strategy_comparison.png)" in md_text
+    assert "![per_class_f1](figures/per_class_f1.png)" in md_text
+    assert "![confusion_matrices](figures/confusion_matrices.png)" in md_text
+    assert "![efficiency_comparison](figures/efficiency_comparison.png)" in md_text
     assert "gsk_fake_eval_key_123456" not in md_text
 
     with outputs["case_predictions"].open("r", encoding="utf-8") as fh:

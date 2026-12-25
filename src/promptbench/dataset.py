@@ -72,3 +72,65 @@ def summarize_dataset(df: pd.DataFrame) -> dict[str, Any]:
         "total_rows": int(len(df)),
         "label_counts": counts,
     }
+
+
+def split_reference_and_eval(
+    df: pd.DataFrame,
+    reference_per_class: int = 5,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Deterministically split a dataset into balanced reference and evaluation sets.
+
+    Preserves representation of every class in both splits and guarantees zero
+    overlapping IDs.
+    """
+    if (
+        isinstance(reference_per_class, bool)
+        or not isinstance(reference_per_class, int)
+        or reference_per_class < 1
+    ):
+        raise ValueError("reference_per_class must be a positive integer.")
+
+    if not isinstance(df, pd.DataFrame) or df.empty:
+        raise DatasetValidationError("Dataset must be a non-empty pandas DataFrame.")
+
+    missing_cols = [col for col in REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        raise DatasetValidationError(
+            f"Missing required column(s): {', '.join(missing_cols)}"
+        )
+
+    cleaned = df.copy()
+    for col in REQUIRED_COLUMNS:
+        if cleaned[col].isna().any():
+            raise DatasetValidationError(f"Column '{col}' contains missing (NaN) values.")
+        cleaned[col] = cleaned[col].astype(str).str.strip()
+        if (cleaned[col] == "").any():
+            raise DatasetValidationError(f"Column '{col}' contains blank values.")
+
+    if cleaned["id"].duplicated().any():
+        dupes = sorted(cleaned.loc[cleaned["id"].duplicated(), "id"].unique().tolist())
+        raise DatasetValidationError(f"Duplicate id value(s) found: {', '.join(dupes)}")
+
+    invalid_labels = sorted(set(cleaned["label"].unique()) - VALID_LABELS)
+    if invalid_labels:
+        raise DatasetValidationError(
+            f"Invalid label(s): {', '.join(invalid_labels)}. "
+            f"Allowed: {', '.join(sorted(VALID_LABELS))}"
+        )
+
+    ref_parts: list[pd.DataFrame] = []
+    eval_parts: list[pd.DataFrame] = []
+
+    for label in sorted(VALID_LABELS):
+        class_rows = cleaned.loc[cleaned["label"] == label]
+        if len(class_rows) < reference_per_class + 1:
+            raise DatasetValidationError(
+                f"Label '{label}' has {len(class_rows)} row(s); need at least "
+                f"{reference_per_class + 1} to populate both reference and evaluation sets."
+            )
+        ref_parts.append(class_rows.iloc[:reference_per_class])
+        eval_parts.append(class_rows.iloc[reference_per_class:])
+
+    reference_df = pd.concat(ref_parts, ignore_index=True)
+    eval_df = pd.concat(eval_parts, ignore_index=True)
+    return reference_df, eval_df

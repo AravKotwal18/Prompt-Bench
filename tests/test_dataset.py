@@ -10,6 +10,7 @@ from promptbench.dataset import (
     VALID_LABELS,
     DatasetValidationError,
     load_dataset,
+    split_reference_and_eval,
     summarize_dataset,
 )
 
@@ -76,3 +77,35 @@ def test_invalid_label_raises_validation_error(tmp_path: Path) -> None:
     bad.write_text("id,text,label\ncase_1,Msg A,spam\n", encoding="utf-8")
     with pytest.raises(DatasetValidationError, match="Invalid label"):
         load_dataset(bad)
+
+
+def test_split_reference_and_eval_is_stratified_deterministic_and_disjoint() -> None:
+    df = load_dataset(SAMPLE_CSV)
+    ref_1, eval_1 = split_reference_and_eval(df, reference_per_class=5)
+    ref_2, eval_2 = split_reference_and_eval(df, reference_per_class=5)
+
+    assert ref_1.equals(ref_2)
+    assert eval_1.equals(eval_2)
+    assert summarize_dataset(ref_1) == {
+        "total_rows": 15,
+        "label_counts": {"legitimate": 5, "phishing": 5, "refund_request": 5},
+    }
+    assert summarize_dataset(eval_1) == {
+        "total_rows": 45,
+        "label_counts": {"legitimate": 15, "phishing": 15, "refund_request": 15},
+    }
+    assert set(ref_1["id"]).isdisjoint(set(eval_1["id"]))
+
+
+def test_split_reference_and_eval_rejects_invalid_sizes_and_insufficient_rows() -> None:
+    df = load_dataset(SAMPLE_CSV)
+
+    with pytest.raises(ValueError, match="positive integer"):
+        split_reference_and_eval(df, reference_per_class=0)
+
+    with pytest.raises(ValueError, match="positive integer"):
+        split_reference_and_eval(df, reference_per_class=True)  # type: ignore[arg-type]
+
+    # Sample CSV has 20 rows per class, so 20 leaves 0 eval rows -> must fail.
+    with pytest.raises(DatasetValidationError, match="need at least 21"):
+        split_reference_and_eval(df, reference_per_class=20)
