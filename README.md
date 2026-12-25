@@ -12,6 +12,7 @@ A modular Python LLM benchmarking harness that evaluates open-source LLMs throug
 - [x] **Milestone P2:** Zero-shot and few-shot prompting strategies (`src/promptbench/prompts.py`, `tests/test_prompts.py`).
 - [x] **Milestone P3:** JSON response parsing and strict schema validation (`src/promptbench/response_parser.py`, `tests/test_response_parser.py`).
 - [x] **Milestone P4:** Batch evaluation engine, leakage prevention, and classification metrics (`src/promptbench/evaluator.py`, `tests/test_evaluator.py`).
+- [x] **Milestone P5:** Benchmark comparison, configurable cost estimation, Matplotlib charts, and Markdown/CSV reporting (`benchmark.py`, `cost.py`, `visualization.py`, `reporting.py`).
 
 ## Prompting Strategies
 - **Zero-shot prompting** sends only the task description, label definitions (`legitimate`, `phishing`, `refund_request`), JSON output contract, and the input message — with no labeled examples.
@@ -72,6 +73,35 @@ client = GroqClient(load_groq_config())
 result = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference_df=ref_df)
 ```
 
+## Benchmark Comparison, Cost Estimation & Reporting
+- **Comparison (`src/promptbench/benchmark.py`):** `compare_evaluations()` aligns zero-shot and few-shot `EvaluationResult` objects on the exact same evaluation dataset and model, computing metric deltas (`few_shot - zero_shot`) without re-running API calls.
+- **Cost Estimation (`src/promptbench/cost.py`):** Uses `DEFAULT_MODEL_PRICING` (USD per 1M tokens) and reported `TokenUsage` to estimate input, output, and total USD costs. Missing token usage or unknown models return `available=False` instead of fabricated numbers. Pass a custom `pricing_table` mapping `model_name -> ModelPricing(...)` to override rates.
+- **Visualizations (`src/promptbench/visualization.py`):** `generate_benchmark_charts()` saves 4 PNG charts to `reports/figures/` (`strategy_comparison.png`, `per_class_f1.png`, `confusion_matrices.png`, `efficiency_comparison.png`).
+- **Reports (`src/promptbench/reporting.py`):** `export_benchmark_reports()` writes `reports/benchmark_report.md`, `reports/case_predictions.csv`, and `reports/strategy_comparison.csv` (all gitignored).
+
+```python
+from promptbench.benchmark import compare_evaluations
+from promptbench.config import load_groq_config
+from promptbench.dataset import load_dataset
+from promptbench.evaluator import evaluate_dataset
+from promptbench.groq_client import GroqClient
+from promptbench.reporting import export_benchmark_reports
+from promptbench.visualization import generate_benchmark_charts
+
+df = load_dataset("data/sample_cases.csv")
+ref_df, eval_df = df.iloc[:15], df.iloc[15:]
+client = GroqClient(load_groq_config())
+
+zs = evaluate_dataset(eval_df, client=client, strategy="zero_shot")
+fs = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference_df=ref_df)
+
+comparison = compare_evaluations(zs, fs, dataset_name="sample_cases", reference_dataset_size=len(ref_df))
+charts = generate_benchmark_charts(comparison, output_dir="reports/figures")
+reports = export_benchmark_reports(comparison, reports_dir="reports", chart_paths=charts)
+```
+
+> **Limitations:** Evaluation uses synthetic data, and API cost figures are reference estimates in USD per 1M tokens — not exact Groq billing invoices.
+
 ## Project Structure
 ```text
 PromptBench/
@@ -80,19 +110,27 @@ PromptBench/
 ├── src/
 │   └── promptbench/
 │       ├── __init__.py
+│       ├── benchmark.py
 │       ├── config.py
+│       ├── cost.py
 │       ├── dataset.py
 │       ├── evaluator.py
 │       ├── groq_client.py
 │       ├── prompts.py
-│       └── response_parser.py
+│       ├── reporting.py
+│       ├── response_parser.py
+│       └── visualization.py
 ├── tests/
+│   ├── test_benchmark.py
 │   ├── test_config.py
+│   ├── test_cost.py
 │   ├── test_dataset.py
 │   ├── test_evaluator.py
 │   ├── test_groq_client.py
 │   ├── test_prompts.py
-│   └── test_response_parser.py
+│   ├── test_reporting.py
+│   ├── test_response_parser.py
+│   └── test_visualization.py
 ├── reports/
 ├── .env.example
 ├── .gitignore
