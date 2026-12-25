@@ -106,12 +106,20 @@ reports = export_benchmark_reports(comparison, reports_dir="reports", chart_path
 ```
 
 ## Running the CLI Benchmark
-After installing the package in editable mode (`pip install -e .`), run the full benchmark from the command line:
+After installing the package in editable mode (`pip install --no-build-isolation --no-deps -e .`), run the full benchmark from the command line using either `promptbench` or `python -m promptbench.cli`:
 
 ```powershell
+promptbench --help
 python -m promptbench.cli --help
 python -m promptbench.cli --dataset data/sample_cases.csv --reference-per-class 5 --n-examples 3 --output-dir reports
 ```
+
+## Live Smoke-Test Verification (Simulated Subset)
+A controlled live Groq smoke test was executed against a 9-row stratified subset of `data/sample_cases.csv` (`3` reference rows: 1/class; `6` evaluation rows: 2/class) using `openai/gpt-oss-20b`:
+- **Zero-shot:** `6/6` successful predictions, `0` failed, strict JSON validation passed (`1.0000` accuracy, `459.39 ms` avg latency, `2,495` total tokens).
+- **Few-shot (`n_examples=3`):** `6/6` successful predictions, `0` failed, strict JSON validation passed (`1.0000` accuracy, `2,398.13 ms` avg latency, `3,098` total tokens).
+- **Cost reporting:** Explicitly reported as `Unavailable (unknown_model_pricing)` because `openai/gpt-oss-20b` has no entry in `DEFAULT_MODEL_PRICING`.
+- **Caveat:** Six synthetic evaluation cases verify end-to-end live API integration and JSON validation only; they do **not** establish real-world classification accuracy.
 
 > **Limitations:** Evaluation uses synthetic data, and API cost figures are reference estimates in USD per 1M tokens — not exact Groq billing invoices.
 
@@ -166,7 +174,7 @@ Copy-Item .env.example .env
 
 Add your key and optional model override in `.env`:
 - `GROQ_API_KEY` — your Groq API key (never commit `.env`)
-- `GROQ_MODEL` — default model (default: `llama-3.3-70b-versatile`)
+- `GROQ_MODEL` — model identifier override (code default: `llama-3.3-70b-versatile`). Model availability varies by Groq account and over time (for example, `llama-3.3-70b-versatile` returned `404 model_not_found` on one test account where `openai/gpt-oss-20b` was available). Set `GROQ_MODEL=<your-available-model>` in `.env` or pass `--model <your-available-model>` to the CLI.
 - `GROQ_TIMEOUT_SECONDS` — request timeout in seconds (default: `30`)
 
 ## Running Tests
