@@ -75,7 +75,12 @@ result = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference
 
 ## Benchmark Comparison, Cost Estimation & Reporting
 - **Comparison (`src/promptbench/benchmark.py`):** `compare_evaluations()` aligns zero-shot and few-shot `EvaluationResult` objects on the exact same evaluation dataset and model, computing metric deltas (`few_shot - zero_shot`) without re-running API calls.
-- **Cost Estimation (`src/promptbench/cost.py`):** Uses `DEFAULT_MODEL_PRICING` (USD per 1M tokens) and reported `TokenUsage` to estimate input, output, and total USD costs. Missing token usage or unknown models return `available=False` instead of fabricated numbers. Pass a custom `pricing_table` mapping `model_name -> ModelPricing(...)` to override rates.
+- **Cost Estimation (`src/promptbench/cost.py`):** Uses `DEFAULT_MODEL_PRICING` (USD per 1M tokens) and reported `TokenUsage` to estimate input, output, and total USD costs. Missing token usage or unknown models return `available=False` instead of fabricated numbers.
+  - **Pricing provenance & caveat:** Official Groq pricing is published at https://groq.com/pricing. The built-in `DEFAULT_MODEL_PRICING` values are **unverified reference estimates** (not live-verified in this environment as of `2026-12-25`) and must be rechecked because provider pricing can change. Always supply your own `pricing_table` when exact estimates matter:
+    ```python
+    from promptbench.cost import ModelPricing
+    custom_pricing = {"llama-3.3-70b-versatile": ModelPricing(input_per_1m_usd=0.59, output_per_1m_usd=0.79)}
+    ```
 - **Visualizations (`src/promptbench/visualization.py`):** `generate_benchmark_charts()` saves 4 PNG charts to `reports/figures/` (`strategy_comparison.png`, `per_class_f1.png`, `confusion_matrices.png`, `efficiency_comparison.png`).
 - **Reports (`src/promptbench/reporting.py`):** `export_benchmark_reports()` writes `reports/benchmark_report.md`, `reports/case_predictions.csv`, and `reports/strategy_comparison.csv` (all gitignored).
 

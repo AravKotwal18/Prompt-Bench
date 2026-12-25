@@ -1,8 +1,9 @@
 """Configurable API cost estimation for PromptBench.
 
-All pricing values are reference estimates in USD per 1 million tokens.
-They are intentionally isolated here so users can update rates from
-Groq's published pricing page without touching evaluation logic.
+All pricing values in ``DEFAULT_MODEL_PRICING`` are **unverified** reference
+estimates in USD per 1 million tokens (not fetched live from Groq). Official
+pricing is published at https://groq.com/pricing and can change at any time.
+Pass a custom ``pricing_table`` to override these defaults with current rates.
 """
 
 from __future__ import annotations
@@ -26,22 +27,23 @@ class ModelPricing:
             raise ValueError("Model pricing rates must be non-negative.")
 
 
-# Reference rates in USD per 1M tokens (estimates only, not exact billing rates).
+# Unverified reference estimates in USD per 1M tokens (official source: https://groq.com/pricing).
+# Last checked: not live-verified in this environment (2026-12-25).
 DEFAULT_MODEL_PRICING: dict[str, ModelPricing] = {
     "llama-3.3-70b-versatile": ModelPricing(
         input_per_1m_usd=0.59,
         output_per_1m_usd=0.79,
-        source_note="Reference Groq rate (USD per 1M tokens); update as needed.",
+        source_note="Unverified reference estimate (USD/1M tokens); verify at https://groq.com/pricing.",
     ),
     "llama-3.1-8b-instant": ModelPricing(
         input_per_1m_usd=0.05,
         output_per_1m_usd=0.08,
-        source_note="Reference Groq rate (USD per 1M tokens); update as needed.",
+        source_note="Unverified reference estimate (USD/1M tokens); verify at https://groq.com/pricing.",
     ),
     "mixtral-8x7b-32768": ModelPricing(
         input_per_1m_usd=0.24,
         output_per_1m_usd=0.24,
-        source_note="Reference Groq rate (USD per 1M tokens); update as needed.",
+        source_note="Unverified reference estimate (USD/1M tokens); verify at https://groq.com/pricing.",
     ),
 }
 

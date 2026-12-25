@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from promptbench.config import DEFAULT_GROQ_MODEL
 from promptbench.cost import (
+    DEFAULT_MODEL_PRICING,
     ModelPricing,
     estimate_cost_from_tokens,
     estimate_evaluation_cost,
@@ -93,3 +95,10 @@ def test_estimate_cost_handles_missing_usage_and_unknown_model() -> None:
     assert unknown.available is False
     assert unknown.status == "unknown_model_pricing"
     assert unknown.estimated_total_usd is None
+
+
+def test_default_groq_model_has_explicit_unverified_provenance_note() -> None:
+    assert DEFAULT_GROQ_MODEL in DEFAULT_MODEL_PRICING
+    note = DEFAULT_MODEL_PRICING[DEFAULT_GROQ_MODEL].source_note.lower()
+    assert "unverified" in note
+    assert "https://groq.com/pricing" in note
