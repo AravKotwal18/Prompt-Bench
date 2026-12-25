@@ -11,6 +11,7 @@ A modular Python LLM benchmarking harness that evaluates open-source LLMs throug
 - [x] **Milestone P1:** Environment configuration (`src/promptbench/config.py`), reusable Groq API client wrapper (`src/promptbench/groq_client.py`), and mocked unit tests (`tests/test_config.py`, `tests/test_groq_client.py`).
 - [x] **Milestone P2:** Zero-shot and few-shot prompting strategies (`src/promptbench/prompts.py`, `tests/test_prompts.py`).
 - [x] **Milestone P3:** JSON response parsing and strict schema validation (`src/promptbench/response_parser.py`, `tests/test_response_parser.py`).
+- [x] **Milestone P4:** Batch evaluation engine, leakage prevention, and classification metrics (`src/promptbench/evaluator.py`, `tests/test_evaluator.py`).
 
 ## Prompting Strategies
 - **Zero-shot prompting** sends only the task description, label definitions (`legitimate`, `phishing`, `refund_request`), JSON output contract, and the input message — with no labeled examples.
@@ -48,6 +49,29 @@ result = parse_classification_response(raw)
 # ClassificationResult(label='phishing', confidence=0.95, reason='Asks for PIN')
 ```
 
+## Evaluation Engine & Metrics
+`evaluate_dataset()` in `src/promptbench/evaluator.py` runs each row of an evaluation DataFrame through `classify_case()`, separates `reference_df` from `eval_df` (rejecting overlapping IDs in `few_shot` mode), records failed predictions (`error_category`, sanitized `error_message`) without inventing labels, and computes metrics strictly over successful predictions:
+- **Accuracy:** Fraction of successful predictions matching the actual label.
+- **Per-class Precision, Recall, F1:** Computed one-vs-rest for `legitimate`, `phishing`, and `refund_request` (zero denominators safely return `0.0`).
+- **Macro vs. Weighted Averages:** Macro averages take the unweighted mean across all three fixed classes; weighted averages weight each class metric by its actual support.
+- **Confusion Matrix:** 3 × 3 matrix where rows represent actual labels and columns represent predicted labels in fixed order `("legitimate", "phishing", "refund_request")`.
+
+> **Note:** Real API benchmarking requires a valid `GROQ_API_KEY` in `.env`. Automated tests use mocked Groq responses.
+
+```python
+from promptbench.config import load_groq_config
+from promptbench.dataset import load_dataset
+from promptbench.evaluator import evaluate_dataset
+from promptbench.groq_client import GroqClient
+
+df = load_dataset("data/sample_cases.csv")
+ref_df = df.iloc[:15]
+eval_df = df.iloc[15:]
+
+client = GroqClient(load_groq_config())
+result = evaluate_dataset(eval_df, client=client, strategy="few_shot", reference_df=ref_df)
+```
+
 ## Project Structure
 ```text
 PromptBench/
@@ -58,12 +82,14 @@ PromptBench/
 │       ├── __init__.py
 │       ├── config.py
 │       ├── dataset.py
+│       ├── evaluator.py
 │       ├── groq_client.py
 │       ├── prompts.py
 │       └── response_parser.py
 ├── tests/
 │   ├── test_config.py
 │   ├── test_dataset.py
+│   ├── test_evaluator.py
 │   ├── test_groq_client.py
 │   ├── test_prompts.py
 │   └── test_response_parser.py
