@@ -10,6 +10,7 @@ A modular Python LLM benchmarking harness that evaluates open-source LLMs throug
 - [x] **Milestone P0:** Project foundation, 60-example synthetic dataset (`data/sample_cases.csv`), Pandas loader & validator (`src/promptbench/dataset.py`), and `pytest` unit tests (`tests/test_dataset.py`).
 - [x] **Milestone P1:** Environment configuration (`src/promptbench/config.py`), reusable Groq API client wrapper (`src/promptbench/groq_client.py`), and mocked unit tests (`tests/test_config.py`, `tests/test_groq_client.py`).
 - [x] **Milestone P2:** Zero-shot and few-shot prompting strategies (`src/promptbench/prompts.py`, `tests/test_prompts.py`).
+- [x] **Milestone P3:** JSON response parsing and strict schema validation (`src/promptbench/response_parser.py`, `tests/test_response_parser.py`).
 
 ## Prompting Strategies
 - **Zero-shot prompting** sends only the task description, label definitions (`legitimate`, `phishing`, `refund_request`), JSON output contract, and the input message — with no labeled examples.
@@ -34,6 +35,19 @@ few_shot_resp = classify_case(
 )
 ```
 
+## Response Parsing & Validation
+Raw LLM text cannot be trusted directly because models can wrap JSON in Markdown fences, return malformed syntax, invent labels, output boolean/out-of-range confidence values, or include extra fields. `parse_classification_response()` in `src/promptbench/response_parser.py`:
+1. Strips a single outer Markdown JSON code fence (if present) and parses strictly with `json.loads()` (raising `ResponseParseError` on empty, malformed, non-object, or multi-object outputs without silently repairing JSON).
+2. Validates the exact schema (`label` in `legitimate | phishing | refund_request`, numeric non-boolean `confidence` in `[0, 1]`, non-empty `reason`), raising `ResponseValidationError` on violations.
+
+```python
+from promptbench.response_parser import parse_classification_response
+
+raw = '```json\n{"label": "phishing", "confidence": 0.95, "reason": "Asks for PIN"}\n```'
+result = parse_classification_response(raw)
+# ClassificationResult(label='phishing', confidence=0.95, reason='Asks for PIN')
+```
+
 ## Project Structure
 ```text
 PromptBench/
@@ -45,12 +59,14 @@ PromptBench/
 │       ├── config.py
 │       ├── dataset.py
 │       ├── groq_client.py
-│       └── prompts.py
+│       ├── prompts.py
+│       └── response_parser.py
 ├── tests/
 │   ├── test_config.py
 │   ├── test_dataset.py
 │   ├── test_groq_client.py
-│   └── test_prompts.py
+│   ├── test_prompts.py
+│   └── test_response_parser.py
 ├── reports/
 ├── .env.example
 ├── .gitignore

@@ -12,11 +12,13 @@ from promptbench.config import GroqConfig
 from promptbench.dataset import load_dataset
 from promptbench.groq_client import GroqClient
 from promptbench.prompts import (
+    ClassificationOutcome,
     build_few_shot_prompt,
     build_zero_shot_prompt,
     classify_case,
     select_few_shot_examples,
 )
+from promptbench.response_parser import ResponseParseError, ResponseValidationError
 
 SAMPLE_CSV = Path(__file__).resolve().parents[1] / "data" / "sample_cases.csv"
 
@@ -136,11 +138,42 @@ def test_classify_case_orchestrates_both_strategies_with_mocked_groq_client() ->
 
     assert "Reference examples:" not in sent_prompts[0]
     assert "Reference examples:" in sent_prompts[1]
+    assert isinstance(r_zs, ClassificationOutcome)
+    assert r_zs.label == "refund_request"
+    assert r_zs.confidence == 0.91
+    assert r_zs.reason == "Duplicate charge"
     assert r_zs.model == "llama-3.3-70b-versatile"
     assert r_fs.token_usage is not None
+    assert r_fs.raw_response.text.startswith("{")
 
     with pytest.raises(ValueError, match="Unknown strategy"):
         classify_case("Hi", client=client, strategy="chain_of_thought")
 
     with pytest.raises(ValueError, match="examples must be provided"):
         classify_case("Hi", client=client, strategy="few_shot")
+
+
+def test_classify_case_propagates_parse_and_validation_errors() -> None:
+    def make_client(content: str) -> GroqClient:
+        fake_sdk = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    create=lambda **_kw: SimpleNamespace(
+                        model="llama-3.3-70b-versatile",
+                        choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+                        usage=None,
+                    )
+                )
+            )
+        )
+        return GroqClient(GroqConfig(api_key="gsk_fake_test_key_123456"), client=fake_sdk)
+
+    with pytest.raises(ResponseParseError):
+        classify_case("Hi", client=make_client("not json"), strategy="zero_shot")
+
+    with pytest.raises(ResponseValidationError):
+        classify_case(
+            "Hi",
+            client=make_client('{"label": "invalid", "confidence": 0.5, "reason": "bad"}'),
+            strategy="zero_shot",
+        )

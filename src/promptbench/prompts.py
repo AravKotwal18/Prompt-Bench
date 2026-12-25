@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
 
 from promptbench.dataset import VALID_LABELS
-from promptbench.groq_client import GroqClient, LLMResponse
+from promptbench.groq_client import GroqClient, LLMResponse, TokenUsage
+from promptbench.response_parser import ClassificationResult, parse_classification_response
 
 PROMPT_STRATEGIES: frozenset[str] = frozenset({"zero_shot", "few_shot"})
 
@@ -184,6 +186,38 @@ def build_few_shot_prompt(
     )
 
 
+@dataclass(frozen=True)
+class ClassificationOutcome:
+    """Validated classification paired with the original ``LLMResponse`` metadata."""
+
+    classification: ClassificationResult
+    raw_response: LLMResponse
+
+    @property
+    def label(self) -> str:
+        return self.classification.label
+
+    @property
+    def confidence(self) -> float:
+        return self.classification.confidence
+
+    @property
+    def reason(self) -> str:
+        return self.classification.reason
+
+    @property
+    def model(self) -> str:
+        return self.raw_response.model
+
+    @property
+    def latency_ms(self) -> float:
+        return self.raw_response.latency_ms
+
+    @property
+    def token_usage(self) -> TokenUsage | None:
+        return self.raw_response.token_usage
+
+
 def classify_case(
     case_text: str,
     client: GroqClient,
@@ -192,8 +226,8 @@ def classify_case(
     n_examples: int = 3,
     exclude_id: str | None = None,
     model: str | None = None,
-) -> LLMResponse:
-    """Build a prompt using ``strategy`` and send it through ``GroqClient``."""
+) -> ClassificationOutcome:
+    """Build a prompt, query Groq, and return a validated ``ClassificationOutcome``."""
     if strategy not in PROMPT_STRATEGIES:
         allowed = ", ".join(sorted(PROMPT_STRATEGIES))
         raise ValueError(f"Unknown strategy {strategy!r}. Allowed: {allowed}")
@@ -210,4 +244,6 @@ def classify_case(
             exclude_id=exclude_id,
         )
 
-    return client.generate(prompt=prompt, model=model)
+    raw_response = client.generate(prompt=prompt, model=model)
+    classification = parse_classification_response(raw_response.text)
+    return ClassificationOutcome(classification=classification, raw_response=raw_response)
