@@ -1,0 +1,61 @@
+id,text,label
+case_001,"Hi, I updated my billing address yesterday and want to confirm my next invoice will use the new details.",legitimate
+case_002,"Can you send me a PDF receipt for my March 12 cloud storage subscription payment?",legitimate
+case_003,"I noticed a $12.99 pending hold at BlueWave Coffee that just appeared on my card. Is that normal?",legitimate
+case_004,"How many business days does a standard bank transfer take to settle into my checking account?",legitimate
+case_005,"My monthly statement shows the correct total, thank you for resolving the earlier display glitch.",legitimate
+case_006,"Where in my account settings can I enable two-factor authentication for card-not-present purchases?",legitimate
+case_007,"I want to switch my recurring plan from monthly billing to annual billing before the next renewal.",legitimate
+case_008,"Could you explain what the merchant code on my April 4 transit pass charge means?",legitimate
+case_009,"I received my replacement debit card in the mail today; how do I activate it in the app?",legitimate
+case_010,"Please confirm whether my auto-pay rule for the utility bill is still active for this month.",legitimate
+case_011,"Why is my international ATM withdrawal limit lower than my domestic spending limit?",legitimate
+case_012,"I am traveling to Toronto next week and want to check if I need to set a travel notice.",legitimate
+case_013,"Can I export my last six months of settled transactions as a CSV file for tax filing?",legitimate
+case_014,"My direct deposit arrived two hours later than usual today; is there any delay notice?",legitimate
+case_015,"How do I add a secondary authorized user to my business expense card?",legitimate
+case_016,"The app shows my transfer to savings is scheduled for Monday morning. Can I verify the amount?",legitimate
+case_017,"What is the foreign transaction fee percentage on the standard travel card tier?",legitimate
+case_018,"I forgot my PIN and would like to reset it securely through the mobile app.",legitimate
+case_019,"Could you tell me why a small $1.00 authorization appeared when I linked my streaming account?",legitimate
+case_020,"Everything looks accurate on my April summary; I just wanted to ask how reward points post.",legitimate
+case_021,"URGENT: Your account is suspended! Click http://pay-verify-login.example/auth within 15 minutes or lose your balance.",phishing
+case_022,"We detected unusual activity. Reply with your full 16-digit card number, expiry date, and CVV to unlock your wallet.",phishing
+case_023,"Congratulations! You won a $500 cashback bonus. Enter your online banking password at bit.ly/claim-cash-now.",phishing
+case_024,"Security Alert: Confirm your 6-digit SMS verification code right now by replying to this message so our agent can stop a transfer.",phishing
+case_025,"Your tax refund of $842.00 is waiting. Download the attached Invoice_Verify.exe file to receive funds immediately.",phishing
+case_026,"Final Notice: Your card will be permanently closed today unless you log in via http://secure-update-card.example.",phishing
+case_027,"Hi, this is Support Desk. Please share your PIN and mother's maiden name so we can reverse a pending charge.",phishing
+case_028,"Your bank session expired. Tap here to re-enter your username, password, and SSN: http://192.0.2.55/login.",phishing
+case_029,"IRS Payment Notice: Settle your overdue $319 balance using gift cards and send the claim codes within 1 hour.",phishing
+case_030,"We blocked a $1,200 login from abroad. Call +1-800-555-0199 and read back the one-time passcode we just texted you.",phishing
+case_031,"Action Required: Verify your KYC documents at http://verify-wallet-docs.example/upload or your funds will be frozen.",phishing
+case_032,"Your merchant payout failed. Send your API secret key and banking password so our engineer can manually re-run it.",phishing
+case_033,"Notice from Billing: Your card was charged $499 for antivirus renewal. Click here to cancel and enter your card PIN.",phishing
+case_034,"Sign in at http://payassist-support-portal.example to claim an unclaimed wire transfer before midnight.",phishing
+case_035,"Hello customer, reply with your recovery seed phrase and password to synchronize your linked payment account.",phishing
+case_036,"Important: We noticed two logins. Confirm your identity by forwarding the authentication link sent to your email.",phishing
+case_037,"You have an unpaid customs fee of $4.50. Pay immediately at http://parcel-fee-pay.example using your debit card and PIN.",phishing
+case_038,"System Upgrade: All users must re-verify their ATM PIN at http://pin-reset-portal.example before Friday.",phishing
+case_039,"Your account has been flagged for review. Text your 3-digit security code and date of birth to avoid a $95 penalty.",phishing
+case_040,"Click http://instant-refund-claim.example and sign in with your email password to approve a $250 credit.",phishing
+case_041,"I accidentally purchased the annual software plan twice today and would like a refund for the duplicate $79.00 charge.",refund_request
+case_042,"My order from Harbor Electronics arrived damaged, and the merchant asked me to request a refund through support.",refund_request
+case_043,"I canceled my gym membership 10 days ago, yet $45.00 was still billed this morning. Please refund this charge.",refund_request
+case_044,"Can I get a refund for transaction txn_4412? The concert was postponed and I returned the tickets.",refund_request
+case_045,"I was charged $24.50 for a meal delivery that never arrived. I would like to request a full refund.",refund_request
+case_046,"Please process a refund for my $19.99 trial subscription—I canceled before the 7-day trial ended.",refund_request
+case_047,"The merchant refunded only $30.00 instead of $60.00 for my returned jacket; please help refund the remaining $30.00.",refund_request
+case_048,"I clicked Pay twice because the checkout page froze, resulting in two $54.00 charges. Please refund one of them.",refund_request
+case_049,"My flight booking was canceled by the airline yesterday; how do I request a refund back to my card?",refund_request
+case_050,"I bought the wrong e-book edition five minutes ago and haven't downloaded it. Can I get a refund?",refund_request
+case_051,"A hotel charged me a $150.00 cleaning fee by mistake after checkout. I'd like to request a refund.",refund_request
+case_052,"I returned my online shoe order last week with tracking confirmation, so I'm requesting a refund for the $88.00 charge.",refund_request
+case_053,"My streaming bundle billed me after I downgraded to the free tier. Please issue a refund for $15.99.",refund_request
+case_054,"I paid $35.00 for express shipping, but the package arrived four days late. Can I get a shipping fee refund?",refund_request
+case_055,"The vending machine charged my card $6.50 without dispensing anything. How do I request a refund?",refund_request
+case_056,"I accidentally sent $120.00 to an old invoice number and the vendor agreed to a refund. Please assist.",refund_request
+case_057,"My annual domain renewal went through even though auto-renew was turned off. I want a refund for $14.99.",refund_request
+case_058,"I was billed $29.00 for an add-on feature I never activated. Please help me submit a refund request.",refund_request
+case_059,"The merchant closed their store before shipping my $65.00 order; I need to request a refund.",refund_request
+case_060,"Please refund the $42.00 overcharge on my car rental invoice—I already returned the vehicle with a full tank.",refund_request
